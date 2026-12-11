@@ -43,16 +43,7 @@
 
 ## 시스템 구성
 
-```
-[운영자 브라우저]
-      │
-[프론트엔드]  React · GitHub Pages
-      │ HTTPS
-[백엔드]  Spring Boot · NCP 서버(Docker, Nginx) ── [MariaDB]
-      │                                       └─ [NCP Object Storage] 업로드 원본 · DB 백업
-      │ SSH 터널 (분석 요청 / 결과 콜백)
-[AI 분석 서버]  FastAPI · Vast.ai GPU
-```
+![배포 구성도](docs/images/deployment-architecture.png)
 
 백엔드는 업로드를 받아 AI 서버에 분석을 요청하고, AI 서버는 분석이 끝나면 결과를 백엔드로 보냅니다(콜백).
 백엔드와 AI 서버 사이는 SSH 터널 하나로 연결해, 서버의 내부 포트를 외부에 열지 않습니다.
