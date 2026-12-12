@@ -63,6 +63,20 @@ class FaqKbTest(unittest.TestCase):
             load_current_kb(Path('missing'))
             approved.assert_called_with(None, include_source_copies=True)
 
+    def test_missing_credentials_use_server_env(self):
+        expected = Path(__file__).resolve().parents[1] / "ttobagi-server" / ".env"
+        for env in ({}, {"DB_USER": "example"}, {"DB_PASSWORD": "example"}):
+            with self.subTest(keys=list(env)), patch.dict("os.environ", env, clear=True), \
+                    patch.object(Path, "is_file", return_value=True), \
+                    patch("services.bronze_faq_ingest.connect_db") as connect:
+                self.assertIs(connect.return_value, _default_connection_factory())
+                connect.assert_called_once_with(str(expected))
+
+    def test_missing_db_settings_raise_configuration_error(self):
+        with patch.dict("os.environ", {}, clear=True), patch.object(Path, "is_file", return_value=False):
+            with self.assertRaisesRegex(RuntimeError, "DB_USER.*DB_PASSWORD.*ttobagi-server/.env"):
+                _default_connection_factory()
+
     def test_explicit_env_file_uses_shared_db_settings(self):
         with patch.dict("os.environ", {"TTOBAGI_DB_ENV_FILE": "ttobagi-server/.env"}), \
                 patch("services.bronze_faq_ingest.connect_db") as connect:

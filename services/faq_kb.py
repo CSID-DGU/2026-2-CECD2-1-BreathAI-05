@@ -33,9 +33,20 @@ def _default_connection_factory():
     입력 환경변수: DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME
     출력: DictCursor를 사용하는 PyMySQL connection
     """
-    if os.getenv("TTOBAGI_DB_ENV_FILE") or os.getenv("TTOBAGI_DB_URL"):
+    env_file = os.getenv("TTOBAGI_DB_ENV_FILE")
+    user = os.getenv("DB_USER")
+    password = os.getenv("DB_PASSWORD")
+    if not (env_file or os.getenv("TTOBAGI_DB_URL") or (user and password)):
+        local_env = Path(__file__).resolve().parents[1] / "ttobagi-server" / ".env"
+        if not local_env.is_file():
+            raise RuntimeError(
+                "DB_USER와 DB_PASSWORD를 설정하거나 ttobagi-server/.env 파일을 준비하세요."
+            )
+        env_file = str(local_env)
+
+    if env_file or os.getenv("TTOBAGI_DB_URL"):
         from services.bronze_faq_ingest import connect_db
-        return connect_db(os.getenv("TTOBAGI_DB_ENV_FILE"))
+        return connect_db(env_file)
 
     import pymysql
     from pymysql.cursors import DictCursor
@@ -43,8 +54,8 @@ def _default_connection_factory():
     return pymysql.connect(
         host=os.getenv("DB_HOST", "host.docker.internal"),
         port=int(os.getenv("DB_PORT", "3306")),
-        user=os.getenv("DB_USER", "tbg_admin"),
-        password=os.getenv("DB_PASSWORD", "tbg_pw_260501"),
+        user=user,
+        password=password,
         database=os.getenv("DB_NAME", "ttobagi_db"),
         charset="utf8mb4",
         cursorclass=DictCursor,
