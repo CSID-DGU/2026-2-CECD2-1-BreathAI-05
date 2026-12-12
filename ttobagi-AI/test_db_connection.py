@@ -1,18 +1,18 @@
-import pymysql
+"""Check the same DB connection used by the FAQ service."""
+import sys
+from contextlib import closing
+from pathlib import Path
 
-conn = pymysql.connect(
-    host="127.0.0.1",
-    port=3306,
-    user="tbg_admin",
-    password="tbg_pw_260501",
-    database="ttobagi_db",
-    charset="utf8mb4",
-)
 
-try:
-    with conn.cursor() as cursor:
-        cursor.execute("SELECT 1")
-        result = cursor.fetchone()
-        print("DB connection success:", result)
-finally:
-    conn.close()
+def main():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from services.faq_kb import _default_connection_factory
+
+    with closing(_default_connection_factory()) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            print("DB connection success:", cursor.fetchone())
+
+
+if __name__ == "__main__":
+    main()
